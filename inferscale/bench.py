@@ -1,0 +1,158 @@
+"""Run the same closed-loop workload through a real HTTP gateway for each setting."""
+import argparse
+import asyncio
+import hashlib
+import json
+import os
+import platform
+import random
+import subprocess
+import sys
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+import httpx
+import psutil
+
+from .workload import CASES, correct
+
+GATEWAY = "http://127.0.0.1:8765"
+BACKEND = "http://127.0.0.1:8766"
+
+
+@contextmanager
+def process(args, **kwargs):
+    proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kwargs)
+    try:
+        yield proc
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
+async def wait_ready(client, url, proc):
+    for _ in range(240):
+        if proc.poll() is not None:
+            raise RuntimeError(f"Process exited with code {proc.returncode} while starting {url}")
+        try:
+            if (await client.get(url)).is_success:
+                return
+        except httpx.HTTPError:
+            pass
+        await asyncio.sleep(.25)
+    raise RuntimeError(f"Timed out starting {url}")
+
+
+async def request(client, case, cache):
+    task, prompt, answer = CASES[case]
+    start = time.perf_counter()
+    first = None
+    text = ""
+    row = dict(case=case, task=task, ok=False)
+    try:
+        async with client.stream("POST", GATEWAY + "/generate",
+                                 json=dict(prompt=prompt, max_tokens=16, cache_prompt=cache)) as res:
+            res.raise_for_status()
+            async for line in res.aiter_lines():
+                event = json.loads(line)
+                if "text" in event:
+                    if first is None:
+                        first = time.perf_counter()
+                    text += event["text"]
+                if event.get("done"):
+                    row.update(tokens=event["tokens"], backend_decode_ms=event["backend_decode_ms"],
+                               prompt_tokens=event["prompt_tokens"], ok=first is not None)
+        if not row["ok"]:
+            row["error"] = "incomplete"
+    except httpx.HTTPError as exc:
+        row["error"] = type(exc).__name__
+    end = time.perf_counter()
+    row.update(output=text, correct=row["ok"] and correct(text, answer), latency_ms=1000*(end-start),
+               ttft_ms=1000*(first-start) if first else None)
+    row["tpot_ms"] = 1000*(end-first)/(row["tokens"]-1) if row["ok"] and row["tokens"] > 1 else None
+    return row
+
+
+async def trial(client, processes, clients, repeat, cache):
+    order = list(range(len(CASES))) * 2
+    random.Random(71 + repeat).shuffle(order)
+    queue = iter(order)
+    rows = []
+    peak = 0
+
+    async def sample():
+        nonlocal peak
+        while True:
+            peak = max(peak, sum(p.memory_info().rss for p in processes))
+            await asyncio.sleep(.05)
+
+    async def worker():
+        for case in queue:
+            rows.append(await request(client, case, cache))
+
+    sampler = asyncio.create_task(sample())
+    start = time.perf_counter()
+    try:
+        await asyncio.gather(*(worker() for _ in range(clients)))
+    finally:
+        elapsed = time.perf_counter() - start
+        sampler.cancel()
+        await asyncio.gather(sampler, return_exceptions=True)
+    return dict(repeat=repeat, elapsed_s=elapsed, peak_mib=peak/2**20, requests=rows)
+
+
+async def run(args):
+    env = {**os.environ, "INFER_BACKEND": BACKEND}
+    runs = []
+    binary = str(args.server.resolve())
+    version = subprocess.run([binary, "--version"], capture_output=True, text=True)
+    meta = dict(platform=platform.platform(), cpu=args.hardware, runtime=version.stderr.strip() or version.stdout.strip(),
+                python=platform.python_version(), workload=hashlib.sha256(repr(CASES).encode()).hexdigest(),
+                output_limit=16, context_per_slot=512, threads=4, temperature=0, seed=7)
+    args.output.parent.mkdir(exist_ok=True, parents=True)
+    async with httpx.AsyncClient(timeout=90, trust_env=False) as client:
+        with process([sys.executable, "-m", "uvicorn", "inferscale.api:app", "--port", "8765"], env=env) as gateway:
+            await wait_ready(client, GATEWAY+"/health", gateway)
+            for model in args.models:
+                with model.open("rb") as f:
+                    digest = hashlib.file_digest(f, "sha256").hexdigest()
+                for slots, cache in [(1, False), (2, False), (2, True)]:
+                    for concurrency in args.clients:
+                        config = dict(model=model.name, sha256=digest, slots=slots, cache=cache,
+                                      clients=concurrency)
+                        trials = []
+                        for repeat in range(args.repeats):
+                            with process([binary, "-m", str(model.resolve()), "-ngl", "0", "-t", "4",
+                                          "-tb", "4", "-np", str(slots), "-c", str(512*slots),
+                                          "--port", "8766"]) as backend:
+                                await wait_ready(client, GATEWAY+"/ready", backend)
+                                warm = await request(client, 0, False)
+                                if not warm["ok"]:
+                                    raise RuntimeError(f"Warm-up failed: {warm}")
+                                meters = [psutil.Process(p.pid) for p in (backend, gateway)]
+                                trials.append(await trial(client, meters, concurrency, repeat, cache))
+                        runs.append(dict(config=config, trials=trials))
+                        tmp = args.output.with_suffix(".tmp")
+                        tmp.write_text(json.dumps(dict(meta=meta, runs=runs), indent=2), encoding="utf-8")
+                        tmp.replace(args.output)
+                        print(config, flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--server", type=Path, required=True)
+    parser.add_argument("--models", type=Path, nargs="+", required=True)
+    parser.add_argument("--clients", nargs="+", type=int, default=[1, 2, 4])
+    parser.add_argument("--repeats", type=int, default=2)
+    parser.add_argument("--hardware", required=True)
+    parser.add_argument("--output", type=Path, default=Path("benchmarks/local.json"))
+    args = parser.parse_args()
+    if args.repeats < 1 or min(args.clients) < 1:
+        parser.error("repeats and clients must be positive")
+    asyncio.run(run(args))
