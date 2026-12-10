@@ -1,0 +1,322 @@
+[
+  [
+    "extraction",
+    "Reply with only the destination city. The train ends in Lyon.",
+    "Lyon"
+  ],
+  [
+    "extraction",
+    "Read the address and return only the city: 12 Market St, Oslo.",
+    "Oslo"
+  ],
+  [
+    "extraction",
+    "The venue moved to Kochi. Which city hosts it now? Answer with the city only.",
+    "Kochi"
+  ],
+  [
+    "extraction",
+    "Extract the city from this record. Country field omitted; city = Lima.",
+    "Lima"
+  ],
+  [
+    "extraction",
+    "Reply with only the destination city. The train ends in Bern.",
+    "Bern"
+  ],
+  [
+    "extraction",
+    "Read the address and return only the city: 12 Market St, Pune.",
+    "Pune"
+  ],
+  [
+    "extraction",
+    "The venue moved to Accra. Which city hosts it now? Answer with the city only.",
+    "Accra"
+  ],
+  [
+    "extraction",
+    "Extract the city from this record. Country field omitted; city = Kyoto.",
+    "Kyoto"
+  ],
+  [
+    "extraction",
+    "Return only the color of the cover. The book has a amber cover.",
+    "amber"
+  ],
+  [
+    "extraction",
+    "Ticket details: aisle 3, ribbon color teal. Give only the ribbon color.",
+    "teal"
+  ],
+  [
+    "extraction",
+    "What color was ordered? Order: one indigo scarf. Reply with one word.",
+    "indigo"
+  ],
+  [
+    "extraction",
+    "Extract just the paint color from 'finish: matte; color: coral'.",
+    "coral"
+  ],
+  [
+    "extraction",
+    "Return only the color of the cover. The book has a ivory cover.",
+    "ivory"
+  ],
+  [
+    "extraction",
+    "Ticket details: aisle 3, ribbon color mauve. Give only the ribbon color.",
+    "mauve"
+  ],
+  [
+    "extraction",
+    "What color was ordered? Order: one silver scarf. Reply with one word.",
+    "silver"
+  ],
+  [
+    "extraction",
+    "Extract just the paint color from 'finish: matte; color: maroon'.",
+    "maroon"
+  ],
+  [
+    "extraction",
+    "Who signed the note? Signed, Iris. Reply with the name only.",
+    "Iris"
+  ],
+  [
+    "extraction",
+    "Extract the passenger name only. Ticket 84 belongs to Nico.",
+    "Nico"
+  ],
+  [
+    "extraction",
+    "Return the name listed under owner: Leila.",
+    "Leila"
+  ],
+  [
+    "extraction",
+    "The meeting host is Omar. Give just the host's name.",
+    "Omar"
+  ],
+  [
+    "extraction",
+    "Who signed the note? Signed, Petra. Reply with the name only.",
+    "Petra"
+  ],
+  [
+    "extraction",
+    "Extract the passenger name only. Ticket 84 belongs to Hugo.",
+    "Hugo"
+  ],
+  [
+    "extraction",
+    "Return the name listed under owner: Sana.",
+    "Sana"
+  ],
+  [
+    "extraction",
+    "The meeting host is Emil. Give just the host's name.",
+    "Emil"
+  ],
+  [
+    "extraction",
+    "Return only the seat number. Your reserved seat is 42.",
+    "42"
+  ],
+  [
+    "extraction",
+    "What is the item count? Inventory says 63 pieces. Reply in digits only.",
+    "63"
+  ],
+  [
+    "extraction",
+    "Extract the route number only from 'bus route 28'.",
+    "28"
+  ],
+  [
+    "extraction",
+    "The locker is numbered 91. Give just the digits.",
+    "91"
+  ],
+  [
+    "extraction",
+    "Return only the seat number. Your reserved seat is 75.",
+    "75"
+  ],
+  [
+    "extraction",
+    "What is the item count? Inventory says 34 pieces. Reply in digits only.",
+    "34"
+  ],
+  [
+    "extraction",
+    "Extract the route number only from 'bus route 58'.",
+    "58"
+  ],
+  [
+    "extraction",
+    "The locker is numbered 86. Give just the digits.",
+    "86"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative. Just the label. Review: The soup was delicious.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Return only the sentiment label (positive or negative): My package arrived early and intact.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Is this review positive or negative? Answer with one word. The staff handled my request beautifully.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Label this feedback positive or negative. Output the label only. I would gladly stay here again.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative. Just the label. Review: Every track on this album delighted me.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Return only the sentiment label (positive or negative): This kettle works perfectly.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Is this review positive or negative? Answer with one word. I enjoyed the quiet and comfortable room.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Label this feedback positive or negative. Output the label only. The ending exceeded my expectations.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative. Just the label. Review: Our guide made the tour memorable.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Return only the sentiment label (positive or negative): The bike was a joy to ride.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Is this review positive or negative? Answer with one word. The instructions were wonderfully clear.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Label this feedback positive or negative. Output the label only. The coffee tasted rich and fresh.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative. Just the label. Review: I felt welcome from the moment I arrived.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Return only the sentiment label (positive or negative): The technician solved everything quickly.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Is this review positive or negative? Answer with one word. The book kept me happily reading all night.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Label this feedback positive or negative. Output the label only. A thoughtful design and a pleasure to use.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative. Just the label. Review: The soup tasted stale.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Return only the sentiment label (positive or negative): The package arrived crushed.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Is this review positive or negative? Answer with one word. The staff ignored my request.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Label this feedback positive or negative. Output the label only. I regret booking this room.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative. Just the label. Review: The recording sounded painfully distorted.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Return only the sentiment label (positive or negative): This kettle broke on the first day.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Is this review positive or negative? Answer with one word. The room was noisy and freezing.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Label this feedback positive or negative. Output the label only. The ending ruined the story for me.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative. Just the label. Review: Our guide lost the group twice.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Return only the sentiment label (positive or negative): The bike kept slipping out of gear.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Is this review positive or negative? Answer with one word. The instructions were hopelessly confusing.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Label this feedback positive or negative. Output the label only. The coffee was burnt and bitter.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative. Just the label. Review: They made us feel unwelcome.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Return only the sentiment label (positive or negative): The repair left the problem worse.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Is this review positive or negative? Answer with one word. The book bored me from the start.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Label this feedback positive or negative. Output the label only. A frustrating design that wastes my time.",
+    "negative"
+  ]
+]
