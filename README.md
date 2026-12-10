@@ -2,7 +2,41 @@
 
 InferScale serves a quantized language model and selects a serving configuration against latency, memory and quality budgets. The gateway streams output from llama.cpp. A closed-loop load generator measures the service over HTTP, and a Python optimizer ranks only configurations measured on the requested workload and hardware.
 
-## Does the selected configuration hold up on new prompts?
+## Short-answer accuracy on unseen prompts
+
+**Structured decoding raised exact-match accuracy from 29.7% to 93.8%** on the same 64 fresh prompts, crossing the 80% quality target. The model, quantization, hardware, two serving slots, four clients, token limit, and exact-match scorer stayed fixed. Each mode processed all 64 prompts twice. Both trials of the new mode scored 60/64.
+
+| Confirmation metric | Plain | Structured |
+|---|---:|---:|
+| Exact match | 29.7% | 93.8% |
+| Completed requests/s | 5.18 | 8.11 |
+| p95 time to first token | 793 ms | 1,062 ms |
+| Peak sampled RSS | 436 MiB | 442 MiB |
+| Request failures | 0/128 | 0/128 |
+
+The caller declares the task. For polarity classification, the model chooses between two legal labels. For single-word extraction, the grammar allows words copied from the input, including distractors. A shared prefix shows four worked examples and can be reused across tasks. The model selects the answer; the serving code has no access to the reference labels. Omit the task field for ordinary generation.
+
+The shorter answers increased completed requests per second. Tail latency still matters: the structured mode exceeded the original 1,000 ms first-token budget by 62 ms, so it passes the quality, reliability and memory requirements but does not qualify under all four constraints together. These results cover two short-answer tasks on one CPU.
+
+The first held-out suite became development data once its errors informed the fix. The new prompts and implementation were committed together before either mode ran on the confirmation set (commit `1b460ea`). Modes ran sequentially, so laptop conditions can affect timing comparisons.
+
+[Confirmation prompts](inferscale/confirmation.json) · [Plain outputs](benchmarks/confirmation-plain.json) · [Structured outputs](benchmarks/confirmation-structured.json)
+
+Example API request:
+
+```json
+{"task":"polarity","prompt":"Classify the review: The seats were very comfortable.","max_tokens":16,"cache_prompt":true}
+```
+
+After the Windows setup below, run the paired comparison from the repository root:
+
+```powershell
+$common = @('--holdout','--suite','confirmation','--clients','4','--repeats','2','--server','runtime/b5046/llama-server.exe','--models','runtime/SmolLM2-360M-Instruct-Q4_K_M.gguf','--hardware','Intel Core Ultra 5 226V')
+.\.venv\Scripts\python.exe -m inferscale.bench @common --output benchmarks/repeat-plain.json
+.\.venv\Scripts\python.exe -m inferscale.bench @common --structured --output benchmarks/repeat-structured.json
+```
+
+## Original validation before structured decoding
 
 **Result: the configuration passed the serving budgets and missed the quality floor.** The original eight-prompt benchmark selected the 4-bit model with two serving slots and caching. Before validation, the model hash, configuration and 64 new labeled prompts were frozen in commit `312a4dd`. Each of two independently warmed trials sent every new prompt once in shuffled order using four concurrent clients. The excluded warm-up used an original development prompt.
 
