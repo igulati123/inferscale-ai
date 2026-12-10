@@ -1,0 +1,322 @@
+[
+  [
+    "extraction",
+    "Give the arrival town only. The coach leaves York for Turin.",
+    "Turin"
+  ],
+  [
+    "extraction",
+    "What town is on the receipt? Store location: Cork.",
+    "Cork"
+  ],
+  [
+    "extraction",
+    "Name only the town where the speaker lives. Our speaker lives in Delft.",
+    "Delft"
+  ],
+  [
+    "extraction",
+    "Copy the town from this delivery slip: Suva, district 3.",
+    "Suva"
+  ],
+  [
+    "extraction",
+    "Give the arrival town only. The coach leaves York for Bath.",
+    "Bath"
+  ],
+  [
+    "extraction",
+    "What town is on the receipt? Store location: Riga.",
+    "Riga"
+  ],
+  [
+    "extraction",
+    "Name only the town where the speaker lives. Our speaker lives in Bonn.",
+    "Bonn"
+  ],
+  [
+    "extraction",
+    "Copy the town from this delivery slip: Perth, district 3.",
+    "Perth"
+  ],
+  [
+    "extraction",
+    "What shade is the trim? The base is black and the trim is ochre. One word.",
+    "ochre"
+  ],
+  [
+    "extraction",
+    "Return only the color: the jacket has a red lining.",
+    "red"
+  ],
+  [
+    "extraction",
+    "Give the color of the tile. It is plum.",
+    "plum"
+  ],
+  [
+    "extraction",
+    "What color identifies this team? The team wears beige. One word.",
+    "beige"
+  ],
+  [
+    "extraction",
+    "What shade is the trim? The base is black and the trim is rust. One word.",
+    "rust"
+  ],
+  [
+    "extraction",
+    "Return only the color: the jacket has a pink lining.",
+    "pink"
+  ],
+  [
+    "extraction",
+    "Give the color of the tile. It is gold.",
+    "gold"
+  ],
+  [
+    "extraction",
+    "What color identifies this team? The team wears olive. One word.",
+    "olive"
+  ],
+  [
+    "extraction",
+    "Return only the recipient. From Carl to Zara.",
+    "Zara"
+  ],
+  [
+    "extraction",
+    "Who is the cashier? Cashier: Leo. Give just the name.",
+    "Leo"
+  ],
+  [
+    "extraction",
+    "Write the passenger's name only. Ticket issued to Noor.",
+    "Noor"
+  ],
+  [
+    "extraction",
+    "Whose badge is this? Badge holder: Axel. Name only.",
+    "Axel"
+  ],
+  [
+    "extraction",
+    "Return only the recipient. From Carl to Rosa.",
+    "Rosa"
+  ],
+  [
+    "extraction",
+    "Who is the cashier? Cashier: Ivan. Give just the name.",
+    "Ivan"
+  ],
+  [
+    "extraction",
+    "Write the passenger's name only. Ticket issued to Tessa.",
+    "Tessa"
+  ],
+  [
+    "extraction",
+    "Whose badge is this? Badge holder: Finn. Name only.",
+    "Finn"
+  ],
+  [
+    "extraction",
+    "Which gate? Flight 11 departs from gate 24. Digits only.",
+    "24"
+  ],
+  [
+    "extraction",
+    "Copy only the price in dollars: $53.",
+    "53"
+  ],
+  [
+    "extraction",
+    "How many copies were printed? We printed 67 copies. Digits only.",
+    "67"
+  ],
+  [
+    "extraction",
+    "Write the shelf number. The novel is on shelf 82.",
+    "82"
+  ],
+  [
+    "extraction",
+    "Which gate? Flight 11 departs from gate 37. Digits only.",
+    "37"
+  ],
+  [
+    "extraction",
+    "Copy only the price in dollars: $96.",
+    "96"
+  ],
+  [
+    "extraction",
+    "How many copies were printed? We printed 41 copies. Digits only.",
+    "41"
+  ],
+  [
+    "extraction",
+    "Write the shelf number. The novel is on shelf 72.",
+    "72"
+  ],
+  [
+    "polarity",
+    "Label the review positive or negative. The lenses made everything beautifully clear.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Respond positive or negative. Customer comment: My refund was handled promptly and politely.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Return only positive or negative for this feedback: The cushions are exceptionally comfortable.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Give a one-word sentiment label (positive or negative). The team delivered exactly what we hoped for.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Label the review positive or negative. This toy delighted my daughter.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Respond positive or negative. Customer comment: The garden looks gorgeous after their visit.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Return only positive or negative for this feedback: Our seats had a fantastic view.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Give a one-word sentiment label (positive or negative). The microphone captures voices clearly.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Label the review positive or negative. The parcel was packed with care.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Respond positive or negative. Customer comment: I appreciate the helpful follow-up.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Return only positive or negative for this feedback: Our dinner was a real treat.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Give a one-word sentiment label (positive or negative). The software saved me hours of work.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Label the review positive or negative. A wonderful performance from the entire cast.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Respond positive or negative. Customer comment: I was impressed by the sturdy construction.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Return only positive or negative for this feedback: The pilot made the landing feel effortless.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Give a one-word sentiment label (positive or negative). The bakery has earned a loyal customer.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Label the review positive or negative. The lenses came badly scratched.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Respond positive or negative. Customer comment: They refused to fix their billing error.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Return only positive or negative for this feedback: The cushions went flat immediately.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Give a one-word sentiment label (positive or negative). The team missed every deadline.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Label the review positive or negative. This toy fell apart in minutes.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Respond positive or negative. Customer comment: They trampled the garden beds.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Return only positive or negative for this feedback: Our seats faced a concrete wall.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Give a one-word sentiment label (positive or negative). The microphone emitted an awful hiss.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Label the review positive or negative. My parcel was missing half its contents.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Respond positive or negative. Customer comment: They kept me on hold for hours.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Return only positive or negative for this feedback: Our dinner was cold and tasteless.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Give a one-word sentiment label (positive or negative). The software deleted my work.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Label the review positive or negative. The performance dragged on painfully.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Respond positive or negative. Customer comment: The frame cracked on the first use.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Return only positive or negative for this feedback: The shuttle left us stranded.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Give a one-word sentiment label (positive or negative). The bread was moldy when I opened it.",
+    "negative"
+  ]
+]

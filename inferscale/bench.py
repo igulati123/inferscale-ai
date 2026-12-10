@@ -52,7 +52,7 @@ async def wait_ready(client, url, proc):
     raise RuntimeError(f"Timed out starting {url}")
 
 
-async def request(client, case, cache, cases=CASES):
+async def request(client, case, cache, cases=CASES, structured=False):
     task, prompt, answer = cases[case]
     start = time.perf_counter()
     first = None
@@ -60,7 +60,7 @@ async def request(client, case, cache, cases=CASES):
     row = dict(case=case, task=task, ok=False)
     try:
         async with client.stream("POST", GATEWAY + "/generate",
-                                 json=dict(prompt=prompt, max_tokens=16, cache_prompt=cache)) as res:
+                                 json=dict(prompt=prompt, max_tokens=16, cache_prompt=cache, task=task if structured else None)) as res:
             res.raise_for_status()
             async for line in res.aiter_lines():
                 event = json.loads(line)
@@ -82,7 +82,7 @@ async def request(client, case, cache, cases=CASES):
     return row
 
 
-async def trial(client, processes, clients, repeat, cache, cases, passes):
+async def trial(client, processes, clients, repeat, cache, cases, passes, structured=False):
     order = list(range(len(cases))) * passes
     random.Random(71 + repeat).shuffle(order)
     queue = iter(order)
@@ -97,7 +97,7 @@ async def trial(client, processes, clients, repeat, cache, cases, passes):
 
     async def worker():
         for case in queue:
-            rows.append(await request(client, case, cache, cases))
+            rows.append(await request(client, case, cache, cases, structured))
 
     sampler = asyncio.create_task(sample())
     start = time.perf_counter()
@@ -116,7 +116,7 @@ async def run(args):
     settings = [(1, False), (2, False), (2, True)]
     passes = 2
     if args.holdout:
-        cases = json.loads(Path(__file__).with_name("holdout.json").read_text(encoding="utf-8"))
+        cases = json.loads(Path(__file__).with_name(args.suite + ".json").read_text(encoding="utf-8"))
         settings = [(2, True)]
         passes = 1
     runs = []
@@ -127,6 +127,7 @@ async def run(args):
                 model_revision="7be6f65f1db715fe5dc5a4634c0d459b4eed42ec",
                 memory_scope="Sum of sampled gateway and backend process-tree RSS",
                 output_limit=16, context_per_slot=512, threads=4, temperature=0, seed=7)
+    meta.update(structured=args.structured, suite=args.suite if args.holdout else 'development')
     args.output.parent.mkdir(exist_ok=True, parents=True)
     async with httpx.AsyncClient(timeout=90, trust_env=False) as client:
         with process([sys.executable, "-m", "uvicorn", "inferscale.api:app", "--port", "8765"], env=env) as gateway:
@@ -151,7 +152,7 @@ async def run(args):
                                     raise RuntimeError(f"Warm-up failed: {warm}")
                                 roots = [psutil.Process(p.pid) for p in (backend, gateway)]
                                 meters = roots + [child for root in roots for child in root.children(recursive=True)]
-                                trials.append(await trial(client, meters, concurrency, repeat, cache, cases, passes))
+                                trials.append(await trial(client, meters, concurrency, repeat, cache, cases, passes, args.structured))
                         runs.append(dict(config=config, trials=trials))
                         tmp = args.output.with_suffix(".tmp")
                         tmp.write_text(json.dumps(dict(meta=meta, runs=runs), indent=2), encoding="utf-8")
@@ -168,7 +169,11 @@ if __name__ == "__main__":
     parser.add_argument("--hardware", required=True)
     parser.add_argument("--output", type=Path, default=Path("benchmarks/local.json"))
     parser.add_argument("--holdout", action="store_true", help="Validate the frozen four-client recommendation")
+    parser.add_argument("--structured", action="store_true", help="Send the task type and enable constrained decoding")
+    parser.add_argument("--suite", choices=["holdout", "confirmation"], default="holdout")
     args = parser.parse_args()
+    if args.output.resolve() == Path("benchmarks/heldout.json").resolve() and (args.structured or args.suite != "holdout"):
+        parser.error("Use a separate output file for the new experiment")
     if args.holdout:
         if args.clients != [4] or len(args.models) != 1 or args.output.resolve() == Path("benchmarks/local.json").resolve():
             parser.error("Holdout requires --clients 4, one Q4_K_M model and a separate output file")

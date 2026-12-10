@@ -4,6 +4,7 @@ import logging
 import os
 import time
 import uuid
+from typing import Literal
 from collections import Counter
 from contextlib import asynccontextmanager
 
@@ -12,6 +13,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+from .structured import task_options
+
 log = logging.getLogger("uvicorn.error")
 
 
@@ -19,6 +22,7 @@ class Generation(BaseModel):
     prompt: str = Field(min_length=1, max_length=8192)
     max_tokens: int = Field(default=24, ge=1, le=256)
     cache_prompt: bool = False
+    task: Literal["polarity", "extraction"] | None = None
 
 
 def create_app(backend=None, capacity=8, deadline=90.0, transport=None):
@@ -55,6 +59,10 @@ def create_app(backend=None, capacity=8, deadline=90.0, transport=None):
 
     @app.post("/generate")
     async def generate(request: Generation):
+        try:
+            options = task_options(request.task, request.prompt) if request.task else {}
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
         if slots.locked():
             counts["overload"] += 1
             raise HTTPException(429, "Inference capacity reached")
@@ -65,6 +73,7 @@ def create_app(backend=None, capacity=8, deadline=90.0, transport=None):
         prompt = f"<|im_start|>user\n{request.prompt}<|im_end|>\n<|im_start|>assistant\n"
         body = dict(prompt=prompt, n_predict=request.max_tokens, stream=True, temperature=0,
                     seed=7, cache_prompt=request.cache_prompt, stop=["<|im_end|>"])
+        body.update(options)
         try:
             async with asyncio.timeout(deadline):
                 upstream = await client.send(client.build_request("POST", "/completion", json=body),
