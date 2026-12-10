@@ -1,0 +1,6 @@
+.git
+.venv
+runtime
+benchmarks
+__pycache__
+*.gguf

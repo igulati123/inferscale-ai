@@ -1,31 +1,84 @@
 # InferScale AI
 
-InferScale will answer a deployment question: for a given workload and machine, which measured serving configuration delivers the most output tokens per second within a latency, memory and quality budget?
+InferScale serves a quantized language model and selects a serving configuration against latency, memory and quality budgets. The gateway streams output from llama.cpp. A closed-loop load generator measures the service over HTTP, and a Python optimizer ranks only configurations measured on the requested workload and hardware.
 
-## Implementation plan
+## A decision from the benchmark
 
-| Milestone | Build | Acceptance check |
-|---|---|---|
-| Local serving | A native Windows llama-server process, pinned SmolLM2-360M-Instruct GGUF, streaming FastAPI gateway with deadlines, cancellation, bounded admission, health and readiness | Generate real tokens over HTTP, release capacity on disconnect, and return a bounded error when the backend stops |
-| Measurements | A seeded load generator, client-side timestamps, backend token counts, sampled process memory and a versioned task set for exact match and JSON validity | Recompute every summary from raw per-request records, including errors; exclude warm-ups and record sample counts |
-| Experiments | Q4_K_M and Q8_0 from the same model revision; sweep server slots and concurrency separately; compare repeated and unique prefixes | Match the prompt set, decoding settings, output limits and hardware. Repeat trials and record cache state. Keep failures in the denominator |
-| Optimizer | Filter by machine, workload, memory, quality, failure rate and p95 time to first token; maximize measured aggregate output tokens/s | Explain the selected configuration, missing evidence and infeasible constraints. Never extrapolate across unmeasured workloads |
-| Portfolio release | Windows and Linux instructions, container, CI, test fixtures, measured charts, engineering case study and two evidence-backed resume bullets | Reproduce a recommendation from a clean checkout and trace it to the original requests |
+For **four concurrent clients**, a **1,000 ms p95 time-to-first-token budget**, **600 MiB sampled process memory**, **80% exact-match accuracy** and zero failed requests, the optimizer selected **Q4_K_M, two serving slots, prompt caching enabled**.
 
-## First experiment
+| Four-client configuration | Output tokens/s | p95 first token | Peak sampled RSS | Exact match |
+|---|---:|---:|---:|---:|
+| Q4_K_M · two slots · cache off | 21.2 | 985 ms | 434 MiB | 7/8 |
+| Q4_K_M · two slots · cache on | **27.8** | **572 ms** | **434 MiB** | **7/8** |
+| Q8_0 · two slots · cache on | 33.8 | 475 ms | 524 MiB | 6/8 |
 
-Run one local CPU server with four inference threads, one slot and a bounded context. Pin the runtime release and model revision and record file hashes. Warm the model, issue one real streaming request, capture the first nonempty generated content and reconcile the final generated-token count with the backend. Then test concurrency 1, 2 and 4 using identical prompt sets. Expand toward 10 only after checking memory, queueing and error rates.
+The faster Q8_0 run missed the quality floor by one answer on this small suite. With a 100 ms first-token budget, none of the tested four-client configurations qualified. Both decisions can be reproduced from the checked-in traces with Python 3.12 and the standard library.
 
-Use short extraction and classification tasks with deterministic scoring. Report quality by task, median throughput across repeats, request-level latency percentiles and the number of samples behind each percentile. Mark p99 from small samples as exploratory. Define throughput as total successful output tokens divided by elapsed workload time. Keep backend compute time separate from client-observed latency.
+```shell
+python -m inferscale.optimize benchmarks/local.json --clients 4 --ttft-ms 1000 --memory-mib 600 --min-quality 0.8
+python -m inferscale.optimize benchmarks/local.json --clients 4 --ttft-ms 100 --memory-mib 600 --min-quality 0.8
+```
 
-The first optimizer demonstration should show both a feasible choice and a latency budget that none of the measured candidates satisfies.
+![Measured throughput and p95 first-token latency by client count](benchmarks/local.png)
 
-## Execution environments
+[Raw request traces](benchmarks/local.json) · [Full comparison table](benchmarks/local.csv)
 
-The local baseline targets Python 3.12 and the native Windows x64 CPU build of llama.cpp. Intel Arc acceleration is a later compatibility experiment. A separate Linux GPU run can exercise the same workloads against vLLM if free hardware becomes available. Record each backend and hardware combination as its own experiment.
+## Run on Windows
 
-## Runtime references
+From a clone of this repository, set up Python 3.12 and the pinned CPU runtime. The setup script downloads about 680 MB, verifies the files with SHA-256, and places them under the ignored `runtime` directory.
 
-- [llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases)
-- [Pinned SmolLM2 quantizations](https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/tree/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec)
-- [vLLM installation](https://docs.vllm.ai/en/latest/getting_started/installation/)
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\scripts\setup-windows.ps1
+.\runtime\b5046\llama-server.exe -m .\runtime\SmolLM2-360M-Instruct-Q4_K_M.gguf -ngl 0 -t 4 -tb 4 -np 2 -c 1024 --port 8081
+```
+
+In a second terminal, start the gateway from the same directory.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn inferscale.api:app --host 127.0.0.1 --port 8000
+```
+
+Open [the interactive API](http://127.0.0.1:8000/docs) or send a request in PowerShell.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/generate -Method Post -ContentType 'application/json' -Body '{"prompt":"Reply with only the city. City: Paris.","max_tokens":16,"cache_prompt":true}'
+```
+
+The response uses newline-delimited JSON. Text events contain generated fragments. The final event includes the backend token count and decode time. A mid-stream failure produces an error event. The gateway exposes liveness at `/health`, backend readiness at `/ready`, and Prometheus-format outcome counters at `/metrics`. It admits up to eight requests and enforces a 90-second deadline. The default bind addresses are for local use.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Client[Client or load generator] --> Gateway[FastAPI streaming gateway]
+  Gateway --> Engine[llama.cpp CPU server]
+  Engine --> Model[SmolLM2 GGUF]
+  Client --> Traces[Per-request JSON traces]
+  Traces --> Compare[Latency, throughput and quality report]
+  Compare --> Optimizer[Constraint filter and throughput ranking]
+```
+
+llama.cpp implements inference, parallel serving slots and prefix reuse. InferScale implements admission control, stream handling, the workload runner, scoring, measurements and constrained selection.
+
+## Reproduce the experiment
+
+The runner starts its own gateway and backend on loopback ports 8765 and 8766. Use a separate output filename to preserve the published run.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m inferscale.bench --server runtime/b5046/llama-server.exe --models runtime/SmolLM2-360M-Instruct-Q4_K_M.gguf runtime/SmolLM2-360M-Instruct-Q8_0.gguf --hardware "Intel Core Ultra 5 226V" --output benchmarks/repeat.json
+.\.venv\Scripts\python.exe -m inferscale.report benchmarks/repeat.json
+```
+
+Use your actual CPU name when running elsewhere. On Linux, supply a compatible llama-server executable and the same GGUF files. To package the gateway, build the Dockerfile and set `INFER_BACKEND` to the URL of a reachable llama-server instance. The recorded experiments used native Windows. Docker and GPU inference are unverified in this release.
+
+## Measurement notes
+
+- **576 requests across 18 configurations.** Two quantizations, three slot/cache settings, and one, two or four clients. Each configuration ran two independently warmed trials of 16 requests. The server restarted before each trial. Each trial replayed eight prompts twice in seeded, shuffled order.
+- **Latency and throughput.** First-token time runs from request start to the first nonempty text at the client. End-to-end latency includes stream completion. TPOT estimates time after the first fragment per remaining output token. The runner also records backend decode time. Aggregate tokens/s divides successful generated tokens by elapsed workload time and takes the median across trials.
+- **Memory and quality.** Memory is the maximum sampled sum of gateway and backend process-tree RSS, polled every 50 ms. Extraction and sentiment labels use normalized exact match. Failures count against accuracy and reliability. Sampled RSS may miss brief peaks or count shared pages twice.
+- **Scope.** Repeated short prompts favor prefix reuse. The eight unique examples make quality differences easy to inspect, and 32 requests per setting make p99 exploratory. Configuration order was fixed, so laptop temperature and background activity can affect comparisons. These results describe this workload on one CPU.
+
+The release uses llama.cpp build b5046, four CPU inference threads, 512 context tokens per slot, greedy decoding and a 16-token output limit. Model hashes, runtime build details and per-request measurements are in the raw report. [Runtime release](https://github.com/ggml-org/llama.cpp/releases/tag/b5046) · [Pinned model revision](https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/tree/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec)

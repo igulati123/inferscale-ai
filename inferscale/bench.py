@@ -28,6 +28,9 @@ def process(args, **kwargs):
         yield proc
     finally:
         if proc.poll() is None:
+            children = psutil.Process(proc.pid).children(recursive=True)
+            for child in children:
+                child.terminate()
             proc.terminate()
             try:
                 proc.wait(5)
@@ -114,6 +117,8 @@ async def run(args):
     version = subprocess.run([binary, "--version"], capture_output=True, text=True)
     meta = dict(platform=platform.platform(), cpu=args.hardware, runtime=version.stderr.strip() or version.stdout.strip(),
                 python=platform.python_version(), workload=hashlib.sha256(repr(CASES).encode()).hexdigest(),
+                model_revision="7be6f65f1db715fe5dc5a4634c0d459b4eed42ec",
+                memory_scope="Sum of sampled gateway and backend process-tree RSS",
                 output_limit=16, context_per_slot=512, threads=4, temperature=0, seed=7)
     args.output.parent.mkdir(exist_ok=True, parents=True)
     async with httpx.AsyncClient(timeout=90, trust_env=False) as client:
@@ -135,7 +140,8 @@ async def run(args):
                                 warm = await request(client, 0, False)
                                 if not warm["ok"]:
                                     raise RuntimeError(f"Warm-up failed: {warm}")
-                                meters = [psutil.Process(p.pid) for p in (backend, gateway)]
+                                roots = [psutil.Process(p.pid) for p in (backend, gateway)]
+                                meters = roots + [child for root in roots for child in root.children(recursive=True)]
                                 trials.append(await trial(client, meters, concurrency, repeat, cache))
                         runs.append(dict(config=config, trials=trials))
                         tmp = args.output.with_suffix(".tmp")
@@ -156,3 +162,4 @@ if __name__ == "__main__":
     if args.repeats < 1 or min(args.clients) < 1:
         parser.error("repeats and clients must be positive")
     asyncio.run(run(args))
+
