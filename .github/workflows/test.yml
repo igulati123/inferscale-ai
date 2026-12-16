@@ -34,6 +34,25 @@ jobs:
       - run: bash scripts/runtime.sh
       - run: docker compose up --build --wait --wait-timeout 180
       - run: python scripts/smoke.py
+      - name: Capture the live dashboard after the load test
+        continue-on-error: true
+        run: |
+          pip install playwright==1.55.0
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser = p.chromium.launch(channel="chrome")
+              page = browser.new_page(viewport={"width": 1500, "height": 1450})
+              page.goto("http://127.0.0.1:3000/d/inferscale/cpu?from=now-2m&to=now&kiosk&theme=dark")
+              page.get_by_text("Latency p95", exact=True).first.wait_for(timeout=60000)
+              page.wait_for_timeout(10000)
+              page.screenshot(path="grafana.png", full_page=True)
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grafana
+          path: grafana.png
       - uses: actions/upload-artifact@v4
         with:
           name: traffic
