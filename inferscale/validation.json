@@ -1,0 +1,402 @@
+[
+  [
+    "extraction",
+    "Give only the city from this record: city = Boston.",
+    "Boston"
+  ],
+  [
+    "extraction",
+    "Extract the city only. Today's city is Milan.",
+    "Milan"
+  ],
+  [
+    "extraction",
+    "Which city was selected? Selected city: Madrid. One word or number.",
+    "Madrid"
+  ],
+  [
+    "extraction",
+    "Return just the city. The form lists Busan as the city.",
+    "Busan"
+  ],
+  [
+    "extraction",
+    "Read the entry and copy only the city: Lagos.",
+    "Lagos"
+  ],
+  [
+    "extraction",
+    "Give only the city from this record: city = Jaipur.",
+    "Jaipur"
+  ],
+  [
+    "extraction",
+    "Extract the city only. Today's city is Tampa.",
+    "Tampa"
+  ],
+  [
+    "extraction",
+    "Which city was selected? Selected city: Tucson. One word or number.",
+    "Tucson"
+  ],
+  [
+    "extraction",
+    "Return just the city. The form lists London as the city.",
+    "London"
+  ],
+  [
+    "extraction",
+    "Read the entry and copy only the city: Berlin.",
+    "Berlin"
+  ],
+  [
+    "extraction",
+    "Give only the color from this record: color = purple.",
+    "purple"
+  ],
+  [
+    "extraction",
+    "Extract the color only. Today's color is cyan.",
+    "cyan"
+  ],
+  [
+    "extraction",
+    "Which color was selected? Selected color: yellow. One word or number.",
+    "yellow"
+  ],
+  [
+    "extraction",
+    "Return just the color. The form lists orange as the color.",
+    "orange"
+  ],
+  [
+    "extraction",
+    "Read the entry and copy only the color: black.",
+    "black"
+  ],
+  [
+    "extraction",
+    "Give only the color from this record: color = white.",
+    "white"
+  ],
+  [
+    "extraction",
+    "Extract the color only. Today's color is violet.",
+    "violet"
+  ],
+  [
+    "extraction",
+    "Which color was selected? Selected color: green. One word or number.",
+    "green"
+  ],
+  [
+    "extraction",
+    "Return just the color. The form lists navy as the color.",
+    "navy"
+  ],
+  [
+    "extraction",
+    "Read the entry and copy only the color: brown.",
+    "brown"
+  ],
+  [
+    "extraction",
+    "Give only the name from this record: name = Alice.",
+    "Alice"
+  ],
+  [
+    "extraction",
+    "Extract the name only. Today's name is Jane.",
+    "Jane"
+  ],
+  [
+    "extraction",
+    "Which name was selected? Selected name: Paul. One word or number.",
+    "Paul"
+  ],
+  [
+    "extraction",
+    "Return just the name. The form lists Ali as the name.",
+    "Ali"
+  ],
+  [
+    "extraction",
+    "Read the entry and copy only the name: Kim.",
+    "Kim"
+  ],
+  [
+    "extraction",
+    "Give only the name from this record: name = Jack.",
+    "Jack"
+  ],
+  [
+    "extraction",
+    "Extract the name only. Today's name is Priya.",
+    "Priya"
+  ],
+  [
+    "extraction",
+    "Which name was selected? Selected name: Steve. One word or number.",
+    "Steve"
+  ],
+  [
+    "extraction",
+    "Return just the name. The form lists Joan as the name.",
+    "Joan"
+  ],
+  [
+    "extraction",
+    "Read the entry and copy only the name: Eden.",
+    "Eden"
+  ],
+  [
+    "extraction",
+    "Give only the number from this record: number = 121.",
+    "121"
+  ],
+  [
+    "extraction",
+    "Extract the number only. Today's number is 302.",
+    "302"
+  ],
+  [
+    "extraction",
+    "Which number was selected? Selected number: 599. One word or number.",
+    "599"
+  ],
+  [
+    "extraction",
+    "Return just the number. The form lists 418 as the number.",
+    "418"
+  ],
+  [
+    "extraction",
+    "Read the entry and copy only the number: 319.",
+    "319"
+  ],
+  [
+    "extraction",
+    "Give only the number from this record: number = 215.",
+    "215"
+  ],
+  [
+    "extraction",
+    "Extract the number only. Today's number is 732.",
+    "732"
+  ],
+  [
+    "extraction",
+    "Which number was selected? Selected number: 620. One word or number.",
+    "620"
+  ],
+  [
+    "extraction",
+    "Return just the number. The form lists 908 as the number.",
+    "908"
+  ],
+  [
+    "extraction",
+    "Read the entry and copy only the number: 850.",
+    "850"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative: The curtains look amazing.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Give only the sentiment, positive or negative. Review: The driver was considerate.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Is the customer positive or negative? The pie was heavenly.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Output positive or negative for this review: I love these headphones.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative: My shoes fit perfectly.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Give only the sentiment, positive or negative. Review: I enjoyed every chapter.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Is the customer positive or negative? The support team was fantastic.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Output positive or negative for this review: This class was inspiring.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative: I cherish this gift.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Give only the sentiment, positive or negative. Review: The cabin felt cozy.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Is the customer positive or negative? They exceeded all my expectations.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Output positive or negative for this review: A delightful afternoon.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative: The camera takes beautiful photos.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Give only the sentiment, positive or negative. Review: The pillow is incredibly soft.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Is the customer positive or negative? We had a terrific time.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Output positive or negative for this review: What a lovely surprise.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative: This store is excellent.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Give only the sentiment, positive or negative. Review: The entire experience was superb.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Is the customer positive or negative? Highly recommended.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Output positive or negative for this review: I am thrilled with the result.",
+    "positive"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative: The curtains ripped immediately.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Give only the sentiment, positive or negative. Review: The driver was rude.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Is the customer positive or negative? The pie was disgusting.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Output positive or negative for this review: I hate these headphones.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative: My shoes fell apart.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Give only the sentiment, positive or negative. Review: Every chapter was tedious.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Is the customer positive or negative? Support was useless.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Output positive or negative for this review: The class was a waste of money.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative: The gift arrived broken.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Give only the sentiment, positive or negative. Review: The cabin smelled awful.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Is the customer positive or negative? They disappointed us terribly.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Output positive or negative for this review: A dreadful afternoon.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative: The camera takes blurry photos.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Give only the sentiment, positive or negative. Review: This pillow hurts my neck.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Is the customer positive or negative? We had a terrible time.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Output positive or negative for this review: What a horrible surprise.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Classify as positive or negative: The store is filthy.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Give only the sentiment, positive or negative. Review: The entire experience was miserable.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Is the customer positive or negative? Avoid this place.",
+    "negative"
+  ],
+  [
+    "polarity",
+    "Output positive or negative for this review: I regret buying this.",
+    "negative"
+  ]
+]

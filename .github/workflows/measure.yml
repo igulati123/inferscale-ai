@@ -1,0 +1,38 @@
+name: CPU evaluation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/measure.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: bash scripts/runtime.sh
+      - name: Randomized CPU trials
+        run: |
+          export LD_LIBRARY_PATH="$PWD/runtime/bin"
+          cpu=$(awk -F ': ' '/model name/{print $2; exit}' /proc/cpuinfo)
+          for stage in tune validate load generation; do
+            python -m inferscale.sweep "$stage" --hardware "$cpu" --server runtime/bin/llama-server --model runtime/SmolLM2-360M-Instruct-Q4_K_M.gguf --output "benchmarks/v2/$stage.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cpu-traces
+          path: benchmarks/v2/
+      - name: Save traces on a separate results branch
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add benchmarks/v2
+          git commit -m "Record CPU traces from run $GITHUB_RUN_ID"
+          git push origin "HEAD:refs/heads/results-$GITHUB_RUN_ID"

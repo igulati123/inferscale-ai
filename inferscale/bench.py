@@ -60,7 +60,7 @@ async def request(client, case, cache, cases=CASES, structured=False):
     row = dict(case=case, task=task, ok=False)
     try:
         async with client.stream("POST", GATEWAY + "/generate",
-                                 json=dict(prompt=prompt, max_tokens=16, cache_prompt=cache, task=task if structured else None)) as res:
+                                 json=dict(prompt=prompt, max_tokens=answer if task == "generation" else 16, cache_prompt=cache, task=task if structured else None)) as res:
             res.raise_for_status()
             async for line in res.aiter_lines():
                 event = json.loads(line)
@@ -76,9 +76,9 @@ async def request(client, case, cache, cases=CASES, structured=False):
     except httpx.HTTPError as exc:
         row["error"] = type(exc).__name__
     end = time.perf_counter()
-    row.update(output=text, correct=row["ok"] and correct(text, answer), latency_ms=1000*(end-start),
+    row.update(output=text, correct=None if task == "generation" else row["ok"] and correct(text, answer), latency_ms=1000*(end-start),
                ttft_ms=1000*(first-start) if first else None)
-    row["tpot_ms"] = 1000*(end-first)/(row["tokens"]-1) if row["ok"] and row["tokens"] > 1 else None
+    row["tpot_ms"] = 1000*(end-first)/(row["tokens"]-1) if first is not None and row["ok"] and row["tokens"] > 1 else None
     return row
 
 
@@ -111,13 +111,19 @@ async def trial(client, processes, clients, repeat, cache, cases, passes, struct
 
 
 async def run(args):
-    env = {**os.environ, "INFER_BACKEND": BACKEND}
-    cases = CASES
+    env = {**os.environ, "INFER_BACKEND": BACKEND, "INFER_STRUCTURED_BACKEND": BACKEND,
+           "INFER_PREFIX": args.prefix, "INFER_CAPACITY": "8", "INFER_QUEUE": "8"}
+    cases: list = CASES
     settings = [(1, False), (2, False), (2, True)]
     passes = 2
     if args.holdout:
-        cases = json.loads(Path(__file__).with_name(args.suite + ".json").read_text(encoding="utf-8"))
-        settings = [(2, True)]
+        if args.suite != "generation":
+            cases = json.loads(Path(__file__).with_name(args.suite + ".json").read_text(encoding="utf-8"))
+        settings = [(args.slots, args.cache)]
+        if args.suite == "generation":
+            cases = [("generation", f"Explain {topic} in detail.", limit)
+                     for topic in ("solar panels", "volcanoes", "a bicycle", "a compiler")
+                     for limit in (8, 24, 48)]
         passes = 1
     runs = []
     binary = str(args.server.resolve())
@@ -126,7 +132,7 @@ async def run(args):
                 python=platform.python_version(), workload=hashlib.sha256(repr(cases).encode()).hexdigest(),
                 model_revision="7be6f65f1db715fe5dc5a4634c0d459b4eed42ec",
                 memory_scope="Sum of sampled gateway and backend process-tree RSS",
-                output_limit=16, context_per_slot=512, threads=4, temperature=0, seed=7)
+                output_limit=[8,24,48] if args.suite=="generation" else 16, context_per_slot=512, threads=args.threads, temperature=0, seed=7)
     meta.update(structured=args.structured, suite=args.suite if args.holdout else 'development')
     args.output.parent.mkdir(exist_ok=True, parents=True)
     async with httpx.AsyncClient(timeout=90, trust_env=False) as client:
@@ -140,11 +146,11 @@ async def run(args):
                 for slots, cache in settings:
                     for concurrency in args.clients:
                         config = dict(model=model.name, sha256=digest, slots=slots, cache=cache,
-                                      clients=concurrency)
+                                      clients=concurrency, threads=args.threads, prefix=args.prefix)
                         trials = []
                         for repeat in range(args.repeats):
-                            with process([binary, "-m", str(model.resolve()), "-ngl", "0", "-t", "4",
-                                          "-tb", "4", "-np", str(slots), "-c", str(512*slots),
+                            with process([binary, "-m", str(model.resolve()), "-ngl", "0", "-t", str(args.threads),
+                                          "-tb", str(args.threads), "-np", str(slots), "-c", str(512*slots),
                                           "--port", "8766"]) as backend:
                                 await wait_ready(client, GATEWAY+"/ready", backend)
                                 warm = await request(client, 0, False)
@@ -152,7 +158,7 @@ async def run(args):
                                     raise RuntimeError(f"Warm-up failed: {warm}")
                                 roots = [psutil.Process(p.pid) for p in (backend, gateway)]
                                 meters = roots + [child for root in roots for child in root.children(recursive=True)]
-                                trials.append(await trial(client, meters, concurrency, repeat, cache, cases, passes, args.structured))
+                                trials.append(await trial(client, meters, concurrency, repeat + getattr(args, "offset", 0), cache, cases, passes, args.structured))
                         runs.append(dict(config=config, trials=trials))
                         tmp = args.output.with_suffix(".tmp")
                         tmp.write_text(json.dumps(dict(meta=meta, runs=runs), indent=2), encoding="utf-8")
@@ -170,14 +176,19 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=Path("benchmarks/local.json"))
     parser.add_argument("--holdout", action="store_true", help="Validate the frozen four-client recommendation")
     parser.add_argument("--structured", action="store_true", help="Send the task type and enable constrained decoding")
-    parser.add_argument("--suite", choices=["holdout", "confirmation"], default="holdout")
+    parser.add_argument("--suite", choices=["holdout", "confirmation", "validation", "generation"], default="holdout")
+    parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--slots", type=int, default=2)
+    parser.add_argument("--prefix", choices=["original","compact"], default="original")
+    parser.add_argument("--cache", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
     if args.output.resolve() == Path("benchmarks/heldout.json").resolve() and (args.structured or args.suite != "holdout"):
         parser.error("Use a separate output file for the new experiment")
     if args.holdout:
-        if args.clients != [4] or len(args.models) != 1 or args.output.resolve() == Path("benchmarks/local.json").resolve():
-            parser.error("Holdout requires --clients 4, one Q4_K_M model and a separate output file")
+        if len(args.models) != 1 or args.output.resolve() == Path("benchmarks/local.json").resolve():
+            parser.error("Holdout requires one Q4_K_M model and a separate output file")
     if args.repeats < 1 or min(args.clients) < 1:
         parser.error("repeats and clients must be positive")
     asyncio.run(run(args))
+
 

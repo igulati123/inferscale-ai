@@ -15,6 +15,7 @@ def test_extraction_includes_distractors():
 def test_confirmation_reports_use_same_unseen_prompts_and_scoring():
     import json
     from pathlib import Path
+
     from inferscale.workload import CASES, correct
 
     root = Path(__file__).resolve().parents[1]

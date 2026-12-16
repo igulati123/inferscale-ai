@@ -6,3 +6,7 @@ __pycache__/
 *.tmp
 .env
 runtime/
+.coverage
+coverage.xml
+.ruff_cache/
+.mypy_cache/

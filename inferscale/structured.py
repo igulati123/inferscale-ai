@@ -2,7 +2,6 @@
 import json
 import re
 
-
 # Shared across tasks so a serving slot can reuse this prefix when task types alternate.
 EXAMPLES = (
     "Give only the answer.\n"
@@ -13,7 +12,10 @@ EXAMPLES = (
 )
 
 
-def task_options(task: str, question: str) -> dict[str, str]:
+SHORT_EXAMPLES = "Q: Great food!\nA: positive\nQ: Name? I am Ana.\nA: Ana\nQ: Awful meal.\nA: negative\nQ: Desk number? Desk 19.\nA: 19\n"
+
+
+def task_options(task: str, question: str, compact: bool = False) -> dict[str, str]:
     if task == "polarity":
         grammar = 'root ::= " "? ("positive" | "negative")'
     elif task == "extraction":
@@ -24,4 +26,4 @@ def task_options(task: str, question: str) -> dict[str, str]:
         grammar = f'root ::= " "? ({alternatives})'
     else:
         raise ValueError("Unknown short-answer task")
-    return dict(prompt=f"{EXAMPLES}Q: {question}\nA:", grammar=grammar)
+    return dict(prompt=f"{SHORT_EXAMPLES if compact else EXAMPLES}Q: {question}\nA:", grammar=grammar)
