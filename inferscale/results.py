@@ -62,8 +62,11 @@ def render(folder: Path):
             ax.plot(
                 [r["clients"] for r in group], [r[key] for r in group], marker="o", label=label, color=color
             )
-            ax.set(xlabel="Configured clients", xticks=[1, 2, 4, 8, 16], ylim=(0, None))
+            ax.set(xlabel="Configured clients", xticks=[1, 2, 4, 8, 16])
             ax.grid(axis="y", alpha=0.2)
+    for ax in axes:
+        ax.set_ylim(bottom=0)
+    fig.suptitle("Two serving slots  |  Four CPU threads  |  Prompt cache enabled", fontsize=12, weight="bold")
     axes[0].set_title("Completed requests per second")
     axes[1].set_title("p95 time to first token (ms)")
     axes[1].axhline(1000, linestyle="--", color="gray", label="1 s budget")
