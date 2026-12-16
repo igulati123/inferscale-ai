@@ -17,7 +17,7 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: bash scripts/runtime.sh
-      - name: Randomized CPU trials
+      - name: Randomized CPU and slot trials
         run: |
           export LD_LIBRARY_PATH="$PWD/runtime/bin"
           cpu=$(awk -F ': ' '/model name/{print $2; exit}' /proc/cpuinfo)
@@ -31,3 +31,4 @@ jobs:
         with:
           name: cpu-traces
           path: measurements/
+

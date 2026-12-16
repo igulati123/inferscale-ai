@@ -80,7 +80,7 @@ async def sweep(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["tune", "validate", "load", "generation"])
+    parser.add_argument("stage", choices=["tune", "validate", "load", "generation", "slots"])
     parser.add_argument("--hardware", required=True)
     parser.add_argument("--server", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
@@ -88,3 +88,4 @@ if __name__ == "__main__":
     parser.add_argument("--slots", type=int, default=2)
     parser.add_argument("--output", type=Path, required=True)
     asyncio.run(sweep(parser.parse_args()))
+
