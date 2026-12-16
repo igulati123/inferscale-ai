@@ -1,0 +1,70 @@
+x-service: &service
+  restart: unless-stopped
+  stop_grace_period: 30s
+  mem_limit: 512m
+  cpus: 1
+services:
+  backend:
+    <<: *service
+    image: ubuntu:24.04
+    cpus: 4
+    mem_limit: 2g
+    volumes:
+      - ./runtime/bin:/opt/llama:ro
+      - ./runtime:/models:ro
+    environment:
+      LD_LIBRARY_PATH: /opt/llama
+    command: ["/opt/llama/llama-server", "-m", "/models/${MODEL_FILE:-SmolLM2-360M-Instruct-Q4_K_M.gguf}", "--host", "0.0.0.0", "--port", "8081", "-t", "${THREADS:-4}", "-tb", "${THREADS:-4}", "-np", "${SLOTS:-2}", "-c", "2048", "-ngl", "0", "--metrics"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8081 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q 200"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  gateway:
+    <<: *service
+    build: .
+    depends_on:
+      backend: {condition: service_healthy}
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      INFER_BACKEND: http://backend:8081
+      INFER_CAPACITY: ${INFER_CAPACITY:-8}
+      INFER_QUEUE: ${INFER_QUEUE:-8}
+      INFER_TIMEOUT: ${INFER_TIMEOUT:-20}
+      INFER_RPM: ${INFER_RPM:-0}
+      INFER_PREFIX: ${INFER_PREFIX:-compact}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready',timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  prometheus:
+    <<: *service
+    image: prom/prometheus:v3.5.0
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      retries: 12
+  grafana:
+    <<: *service
+    image: grafana/grafana:12.1.1
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/inferscale/dashboard.json
+    volumes:
+      - ./monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/dashboard.json:/var/lib/inferscale/dashboard.json:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      retries: 18
+volumes:
+  metrics:

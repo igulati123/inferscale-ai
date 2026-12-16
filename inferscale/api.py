@@ -4,6 +4,7 @@ import math
 import os
 import time
 import uuid
+from collections import deque
 from contextlib import asynccontextmanager
 from typing import Literal
 
@@ -36,8 +37,9 @@ def create_app(backend=None, capacity=None, deadline=None, transport=None, queue
 
     @asynccontextmanager
     async def lifespan(app):
-        async with httpx.AsyncClient(base_url=endpoint, transport=transport, timeout=deadline,
-                                     trust_env=False) as client:
+        async with httpx.AsyncClient(
+            base_url=endpoint, transport=transport, timeout=deadline, trust_env=False
+        ) as client:
             app.state.client = client
             yield
 
@@ -45,6 +47,10 @@ def create_app(backend=None, capacity=None, deadline=None, transport=None, queue
     slots = asyncio.Semaphore(capacity)
     monitor = Monitor()
     waiting = 0
+    rpm = int(os.getenv("INFER_RPM", "0"))
+    if rpm < 0:
+        raise ValueError("INFER_RPM must be nonnegative")
+    arrivals: deque[float] = deque()
 
     @app.get("/health")
     async def health():
@@ -67,13 +73,25 @@ def create_app(backend=None, capacity=None, deadline=None, transport=None, queue
     @app.post("/generate")
     async def generate(request: Generation):
         try:
-            options = task_options(request.task, request.prompt, os.getenv("INFER_PREFIX") == "compact") if request.task else {}
+            options = (
+                task_options(request.task, request.prompt, os.getenv("INFER_PREFIX") == "compact")
+                if request.task
+                else {}
+            )
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         nonlocal waiting
         start = time.monotonic()
         request_id = uuid.uuid4().hex
         headers = {"X-Request-ID": request_id}
+        if rpm:
+            while arrivals and arrivals[0] <= start - 60:
+                arrivals.popleft()
+            if len(arrivals) >= rpm:
+                monitor.record(request_id, start, "rate_limited")
+                headers["Retry-After"] = str(math.ceil(arrivals[0] + 60 - start))
+                raise HTTPException(429, "Rate limit reached", headers=headers)
+            arrivals.append(start)
         if slots.locked() and waiting >= queue_size:
             monitor.record(request_id, start, "overload")
             raise HTTPException(429, "Inference capacity reached", headers=headers)
@@ -95,13 +113,24 @@ def create_app(backend=None, capacity=None, deadline=None, transport=None, queue
         client = app.state.client
         target = structured_endpoint if request.task else endpoint
         prompt = f"<|im_start|>user\n{request.prompt}<|im_end|>\n<|im_start|>assistant\n"
-        body = dict(prompt=prompt, n_predict=request.max_tokens, stream=True, temperature=0,
-                    seed=7, cache_prompt=request.cache_prompt, stop=["<|im_end|>"])
+        body = dict(
+            prompt=prompt,
+            n_predict=request.max_tokens,
+            stream=True,
+            temperature=0,
+            seed=7,
+            cache_prompt=request.cache_prompt,
+            stop=["<|im_end|>"],
+        )
         body.update(options)
         try:
             async with asyncio.timeout(deadline - (time.monotonic() - start)):
-                upstream = await client.send(client.build_request("POST", target.rstrip("/") + "/completion", json=body, headers=headers),
-                                             stream=True)
+                upstream = await client.send(
+                    client.build_request(
+                        "POST", target.rstrip("/") + "/completion", json=body, headers=headers
+                    ),
+                    stream=True,
+                )
             if upstream.status_code != 200:
                 await upstream.aclose()
                 raise HTTPException(502, "Inference backend rejected request", headers=headers)
@@ -120,8 +149,9 @@ def create_app(backend=None, capacity=None, deadline=None, transport=None, queue
             outcome = "cancelled"
             first = None
             try:
-                async with asyncio.timeout_at(asyncio.get_running_loop().time() +
-                                              max(0, deadline - (time.monotonic() - start))):
+                async with asyncio.timeout_at(
+                    asyncio.get_running_loop().time() + max(0, deadline - (time.monotonic() - start))
+                ):
                     async for line in upstream.aiter_lines():
                         if not line.startswith("data:"):
                             continue
@@ -131,23 +161,33 @@ def create_app(backend=None, capacity=None, deadline=None, transport=None, queue
                         if data.get("content"):
                             if first is None:
                                 first = time.monotonic()
-                                monitor.ttft.observe(first-start)
+                                monitor.ttft.observe(first - start)
                             yield json.dumps({"text": data["content"]}) + "\n"
                         if data.get("stop"):
                             timing = data["timings"]
                             count = timing["predicted_n"]
                             if first is not None and count > 1:
-                                monitor.tpot.observe((time.monotonic()-first)/(count-1))
+                                monitor.tpot.observe((time.monotonic() - first) / (count - 1))
                             monitor.tokens.labels("output").inc(count)
                             monitor.tokens.labels("input").inc(data.get("tokens_evaluated") or 0)
-                            yield json.dumps({"done": True, "tokens": timing["predicted_n"],
-                                              "prompt_tokens": data.get("tokens_evaluated"),
-                                              "backend_decode_ms": timing["predicted_ms"]}) + "\n"
+                            yield (
+                                json.dumps(
+                                    {
+                                        "done": True,
+                                        "tokens": timing["predicted_n"],
+                                        "prompt_tokens": data.get("tokens_evaluated"),
+                                        "backend_decode_ms": timing["predicted_ms"],
+                                    }
+                                )
+                                + "\n"
+                            )
                             outcome = "ok"
                             return
                     raise ValueError("stream ended early")
             except (httpx.HTTPError, ValueError, KeyError, TypeError, TimeoutError) as exc:
-                outcome = "timeout" if isinstance(exc, (TimeoutError, httpx.TimeoutException)) else "stream_error"
+                outcome = (
+                    "timeout" if isinstance(exc, (TimeoutError, httpx.TimeoutException)) else "stream_error"
+                )
                 yield '{"error":"incomplete inference stream"}\n'
             finally:
                 slots.release()
@@ -155,8 +195,9 @@ def create_app(backend=None, capacity=None, deadline=None, transport=None, queue
                 monitor.record(request_id, start, outcome)
                 await upstream.aclose()
 
-        return StreamingResponse(events(), media_type="application/x-ndjson",
-                                 headers={"X-Request-ID": request_id})
+        return StreamingResponse(
+            events(), media_type="application/x-ndjson", headers={"X-Request-ID": request_id}
+        )
 
     return app
 
