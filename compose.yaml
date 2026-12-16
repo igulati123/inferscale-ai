@@ -6,7 +6,7 @@ x-service: &service
 services:
   backend:
     <<: *service
-    image: ubuntu:24.04
+    build: {context: ., dockerfile: Dockerfile.backend}
     cpus: 4
     mem_limit: 2g
     volumes:
@@ -16,7 +16,7 @@ services:
       LD_LIBRARY_PATH: /opt/llama
     command: ["/opt/llama/llama-server", "-m", "/models/${MODEL_FILE:-SmolLM2-360M-Instruct-Q4_K_M.gguf}", "--host", "0.0.0.0", "--port", "8081", "-t", "${THREADS:-4}", "-tb", "${THREADS:-4}", "-np", "${SLOTS:-2}", "-c", "2048", "-ngl", "0", "--metrics"]
     healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8081 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q 200"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/health"]
       interval: 5s
       timeout: 3s
       retries: 20

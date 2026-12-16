@@ -1,0 +1,4 @@
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 libcurl4t64 libssl3t64 curl \
+    && rm -rf /var/lib/apt/lists/*
+USER 65534:65534
