@@ -80,7 +80,7 @@ def recommend(report, clients, ttft, memory, quality, max_errors=0):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Maximize measured tokens/s within one hardware/workload report"
+        description="Maximize measured throughput within one hardware/workload report"
     )
     parser.add_argument("report", type=Path)
     parser.add_argument("--clients", type=int, required=True)

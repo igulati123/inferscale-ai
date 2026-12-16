@@ -137,7 +137,10 @@ def create_app(backend=None, capacity=None, deadline=None, transport=None, queue
         except BaseException as exc:
             monitor.active.dec()
             timed_out = isinstance(exc, (TimeoutError, httpx.TimeoutException))
-            monitor.record(request_id, start, "timeout" if timed_out else "backend_error")
+            outcome = "timeout" if timed_out else "backend_error"
+            monitor.record(
+                request_id, start, "cancelled" if isinstance(exc, asyncio.CancelledError) else outcome
+            )
             slots.release()
             if timed_out:
                 raise HTTPException(504, "Backend deadline exceeded", headers=headers) from exc

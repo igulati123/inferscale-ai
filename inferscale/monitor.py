@@ -5,6 +5,12 @@ import time
 import psutil
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
+events = logging.getLogger("inferscale.requests")
+events.setLevel(logging.INFO)
+events.propagate = False
+if not events.handlers:
+    events.addHandler(logging.StreamHandler())
+
 
 class Monitor:
     latency: Histogram
@@ -59,6 +65,6 @@ class Monitor:
         elapsed = time.monotonic() - start
         self.completed.labels(outcome).inc()
         self.latency.observe(elapsed)
-        logging.getLogger("uvicorn.error").info(
+        events.info(
             json.dumps(dict(request_id=request_id, outcome=outcome, elapsed_ms=round(elapsed * 1000, 2)))
         )

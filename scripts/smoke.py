@@ -41,6 +41,8 @@ async def main():
             print(name, accepted, len(rows) - accepted, flush=True)
             assert accepted == len(rows) if name == "normal" else 0 < accepted < len(rows)
             results[name] = rows
+        ids = [r["request_id"] for group in results.values() for r in group]
+        assert len(ids) == len(set(ids))
         assert (await send())["status"] == 200
         metrics = (await client.get(url + "/metrics")).text
         assert "inferscale_active 0.0" in metrics and "inferscale_queue 0.0" in metrics

@@ -4,3 +4,7 @@ runtime
 benchmarks
 __pycache__
 *.gguf
+.env
+.mypy_cache
+.ruff_cache
+.pytest_cache

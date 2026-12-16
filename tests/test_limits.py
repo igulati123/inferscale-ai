@@ -82,5 +82,46 @@ def test_optimizer_and_scoring(capsys):
             row["correct"] = None
     assert recommend(report, 4, 2000, 600, 0.90)["winner"] is None
     from inferscale.optimize import main
-    main(["benchmarks/local.json","--clients","4","--ttft-ms","1000","--memory-mib","600","--min-quality","0.8"])
+
+    main(
+        [
+            "benchmarks/local.json",
+            "--clients",
+            "4",
+            "--ttft-ms",
+            "1000",
+            "--memory-mib",
+            "600",
+            "--min-quality",
+            "0.8",
+        ]
+    )
     assert json.loads(capsys.readouterr().out)["winner"]["cache"]
+
+
+def test_cancellation_before_headers_restores_capacity():
+    async def run():
+        started = asyncio.Event()
+
+        async def backend(req):
+            if not started.is_set():
+                started.set()
+                await asyncio.Event().wait()
+            return httpx.Response(503)
+
+        app = create_app(capacity=1, transport=httpx.MockTransport(backend))
+        async with app.router.lifespan_context(app):
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app), base_url="http://test"
+            ) as client:
+                pending = asyncio.create_task(client.post("/generate", json={"prompt": "test"}))
+                await asyncio.wait_for(started.wait(), timeout=2)
+                pending.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await pending
+                metrics = (await client.get("/metrics")).text
+                assert 'inferscale_requests_total{outcome="cancelled"} 1.0' in metrics
+                assert "inferscale_active 0.0" in metrics
+                assert (await client.post("/generate", json={"prompt": "next"})).status_code == 502
+
+    asyncio.run(run())
