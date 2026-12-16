@@ -4,6 +4,31 @@ InferScale serves a quantized language model and selects a serving configuration
 
 [![CI](https://github.com/igulati123/inferscale-ai/actions/workflows/test.yml/badge.svg)](https://github.com/igulati123/inferscale-ai/actions/workflows/test.yml) · [Measurements](benchmarks/v2/summary.csv) · [Request traces](benchmarks/v2/requests.csv) · [Dashboard](monitoring/dashboard.json)
 
+## Highlights
+
+- **3.44× request throughput** with prefix caching in a controlled CPU comparison.
+- **55% lower p95 time to first token (458 ms)** by tuning serving slots at four concurrent clients, with 96.25% exact-match accuracy on short-answer tasks.
+- Streaming FastAPI gateway, bounded queues, overload protection, Docker Compose, Prometheus and Grafana.
+- Reproducible benchmark traces and automated CI, including real-model container smoke tests.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Client[Client or load generator] --> Gateway[FastAPI rate limit and bounded queue]
+  Gateway -->|HTTP completion request| Engine[llama.cpp CPU slots]
+  Gateway -.->|metrics| Prometheus
+  Engine -.->|metrics| Prometheus
+  Prometheus --> Grafana
+  Gateway --> Logs[JSON events by request ID]
+  Engine --> Model[SmolLM2 GGUF]
+  Client --> Traces[Per-request JSON traces]
+  Traces --> Compare[Latency, throughput and quality report]
+  Compare --> Optimizer[Constraint filter and throughput ranking]
+```
+
+llama.cpp implements inference, parallel serving slots and prefix reuse. InferScale implements admission control, stream handling, the workload runner, scoring, measurements and constrained selection.
+
 ## CPU serving results
 
 **Four parallel slots cut p95 time to first token by 55% at four clients, from 1,026 to 458 ms.** The selected configuration served 6.91 requests/s at 96.25% exact match (154/160), with zero failures and 495 MiB peak sampled RSS. It met all four serving budgets on a hosted Intel Xeon CPU. These measurements use SmolLM2-360M-Instruct Q4_K_M with llama.cpp and structured decoding.
@@ -206,24 +231,6 @@ Invoke-RestMethod http://127.0.0.1:8000/generate -Method Post -ContentType 'appl
 ```
 
 The response uses newline-delimited JSON. Text events contain generated fragments. The final event includes the backend token count and decode time. A mid-stream failure produces an error event. The gateway exposes liveness at `/health`, backend readiness at `/ready`, and Prometheus-format outcome counters at `/metrics`. It admits up to eight requests and enforces a 90-second deadline. The default bind addresses are for local use.
-
-## Architecture
-
-```mermaid
-flowchart LR
-  Client[Client or load generator] --> Gateway[FastAPI rate limit and bounded queue]
-  Gateway -->|HTTP completion request| Engine[llama.cpp CPU slots]
-  Gateway -.->|metrics| Prometheus
-  Engine -.->|metrics| Prometheus
-  Prometheus --> Grafana
-  Gateway --> Logs[JSON events by request ID]
-  Engine --> Model[SmolLM2 GGUF]
-  Client --> Traces[Per-request JSON traces]
-  Traces --> Compare[Latency, throughput and quality report]
-  Compare --> Optimizer[Constraint filter and throughput ranking]
-```
-
-llama.cpp implements inference, parallel serving slots and prefix reuse. InferScale implements admission control, stream handling, the workload runner, scoring, measurements and constrained selection.
 
 ## Reproduce the original experiment
 
