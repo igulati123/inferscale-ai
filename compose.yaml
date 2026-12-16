@@ -14,7 +14,7 @@ services:
       - ./runtime:/models:ro
     environment:
       LD_LIBRARY_PATH: /opt/llama
-    command: ["/opt/llama/llama-server", "-m", "/models/${MODEL_FILE:-SmolLM2-360M-Instruct-Q4_K_M.gguf}", "--host", "0.0.0.0", "--port", "8081", "-t", "${THREADS:-4}", "-tb", "${THREADS:-4}", "-np", "${SLOTS:-2}", "-c", "2048", "-ngl", "0", "--metrics"]
+    command: ["/opt/llama/llama-server", "-m", "/models/${MODEL_FILE:-SmolLM2-360M-Instruct-Q4_K_M.gguf}", "--host", "0.0.0.0", "--port", "8081", "-t", "${THREADS:-4}", "-tb", "${THREADS:-4}", "-np", "${SLOTS:-4}", "-c", "2048", "-ngl", "0", "--metrics"]
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/health"]
       interval: 5s
