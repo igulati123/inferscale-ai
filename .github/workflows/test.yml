@@ -22,8 +22,6 @@ jobs:
           name: coverage-${{ matrix.os }}
           path: coverage.xml
   compose:
-    permissions:
-      contents: write
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -40,18 +38,7 @@ jobs:
         with:
           name: traffic
           path: traffic.json
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          git config user.name github-actions
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add traffic.json
-          git commit -m "Record real service smoke test"
-          git push origin "HEAD:refs/heads/traffic-$GITHUB_RUN_ID"
       - if: failure()
-        run: |
-          docker compose ps -a
-          docker compose logs --tail 40
-          docker compose logs --tail 12 | grep -Ei "error|failed|fatal|denied|not found" | head -c 1200 | while read -r line; do echo "::error::$line"; done
+        run: docker compose logs --tail 40
       - if: always()
         run: docker compose down -v
-

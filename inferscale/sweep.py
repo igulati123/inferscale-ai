@@ -21,6 +21,12 @@ async def sweep(args):
                 (4, 3, 2, True, "compact"),
                 (4, 4, 4, True, "compact"),
             ]
+        elif args.stage == "slots":
+            block = [
+                (4, 4, 2, True, "compact"),
+                (4, 4, 4, True, "compact"),
+                (4, 4, 4, True, "original"),
+            ]
         elif args.stage == "validate":
             block = [
                 (4, 4, 2, True, "original"),

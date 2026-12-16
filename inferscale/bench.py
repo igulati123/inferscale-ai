@@ -153,7 +153,7 @@ async def run(args):
                 for topic in ("solar panels", "volcanoes", "a bicycle", "a compiler")
                 for limit in (8, 24, 48)
             ]
-        passes = 1
+        passes = 2 if args.suite == "generation" else 1
     runs = []
     binary = str(args.server.resolve())
     version = subprocess.run([binary, "--version"], capture_output=True, text=True)

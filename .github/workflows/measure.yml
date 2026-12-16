@@ -5,7 +5,7 @@ on:
     paths: ['.github/workflows/measure.yml']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   cpu:
     runs-on: ubuntu-24.04
@@ -21,18 +21,13 @@ jobs:
         run: |
           export LD_LIBRARY_PATH="$PWD/runtime/bin"
           cpu=$(awk -F ': ' '/model name/{print $2; exit}' /proc/cpuinfo)
-          for stage in tune validate load generation; do
-            python -m inferscale.sweep "$stage" --hardware "$cpu" --server runtime/bin/llama-server --model runtime/SmolLM2-360M-Instruct-Q4_K_M.gguf --output "benchmarks/v2/$stage.json"
+          stages="slots generation"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then stages="tune validate load generation slots"; fi
+          for stage in $stages; do
+            python -m inferscale.sweep "$stage" --hardware "$cpu" --server runtime/bin/llama-server --model runtime/SmolLM2-360M-Instruct-Q4_K_M.gguf --output "measurements/$stage.json"
           done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: cpu-traces
-          path: benchmarks/v2/
-      - name: Save traces on a separate results branch
-        run: |
-          git config user.name github-actions
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add benchmarks/v2
-          git commit -m "Record CPU traces from run $GITHUB_RUN_ID"
-          git push origin "HEAD:refs/heads/results-$GITHUB_RUN_ID"
+          path: measurements/
